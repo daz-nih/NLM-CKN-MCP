@@ -2,64 +2,96 @@ from __future__ import annotations
 
 import sys
 from threading import Lock
-from typing import Any, Literal
+from typing import Any
 
 from mcp.server import MCPServer
 
 try:
-    from .client import CKN_INSTRUCTIONS, CKN_ONLY_POLICY, DIPPER_INSTRUCTIONS, CellKgClient, connect_arango
+    from .client import CKN_INSTRUCTIONS, CKN_ONLY_POLICY, CellKgClient, connect_arango
 except ImportError:
     if __package__:
         raise
-    from client import CKN_INSTRUCTIONS, CKN_ONLY_POLICY, DIPPER_INSTRUCTIONS, CellKgClient, connect_arango
+    from client import CKN_INSTRUCTIONS, CKN_ONLY_POLICY, CellKgClient, connect_arango
 
-DIPPER_OPTIONS = DIPPER_INSTRUCTIONS + "\n\nPARAMETERS AND RESULT FORMAT:\n" + """
-arm_kind is cell_type, cell_set, or both (default). These are distinct arms:
-GS-CL-UBERON versus GS-CS-CSD-UBERON. The CS arm REQUIRES the dataset node.
+
+DIPPER_GUIDANCE = """
+Use this workflow only for a requested dipper search. General questions can
+go directly to run_aql; no overview or database-wide schema scan is required.
+
+The arm follows either:
+- GS-CL-UBERON, possibly through additional CL concepts, or
+- GS-CS-CSD-UBERON, with the CSD dataset node required.
+CL is an abstract cell-type concept; CS is a dataset-specific cell set.
+Keep them distinct. A CS-CL annotation does not create a direct GS-CL edge.
 Dataset-to-tissue evidence is dataset-level context, not a direct CS-tissue edge.
-node_ids optionally maps gene, cell_type, cell_set, dataset, anatomy, disease, protein, chemical to
-lists of exact CKN _ids. Gene IDs are the most efficient starting constraint.
-Supplying only cell_type IDs narrows to that arm; cell_set/dataset IDs narrow
-to the CS arm. With both types of arm IDs, search each independently. Dataset
-constraints apply only to the CS branch. No CS-CL equivalence is assumed.
-role_collections optionally overrides those roles with collection-name lists;
-defaults: GS, CL, CS, CSD, UBERON, MONDO, PR, CHEMBL respectively.
-relation_rules maps gene_cell_type, cell_type_anatomy, cell_type_cell_type,
-gene_cell_set, cell_set_dataset, dataset_anatomy, gene_disease, gene_protein,
-protein_chemical, chemical_disease to optional rules:
-{\"direction\": \"ANY\", \"field\": \"actual_attribute_name\", \"values\": [\"actual_CKN_value\"]}.
-field may also be a list of nested attribute keys. field and values are paired.
-Directions are relative to the role order in the rule name. Default ANY.
-Absent predicate filters use the user's current convention: each relevant
-role pair has one relation type, so the edges establish its meaning.
-When additional relations appear, configure filters from CKN edge records.
-Defaults can be set in client.py's DEFAULT_RELATION_RULES; per-call entries
-replace the default for that connection. An empty entry restores ANY/no filter.
-max_hops optionally maps non-closing path names to 1..3. Default 1, except
-cell_type_anatomy defaults to 3 and permits only CL-role intermediate nodes.
-cell_type_cell_type is a step rule, not a separate max_hops path name.
-For CL-to-tissue paths, cell_type_cell_type rules apply to intermediate CL-CL
-steps and cell_type_anatomy rules apply to the final CL-UBERON step.
-Other predicate filters apply to every edge on their configured path. Longer paths
-are explicitly marked as extended topology candidates, not direct relations.
-The chemical_disease closing connection is always one direct edge to the
-same disease already connected to the gene. Its absence is checked against
-ALL accessible non-system edge collections, without an early candidate cap.
-Results include all node attributes, actual edge records and directions,
-the search scope, and explicit truncation. Parallel evidence paths may give
-multiple rows for the same entities. CL matches have six role nodes; CS matches
-have seven, including dataset. Every result has arm_kind and distinctly named
-cell_type or cell_set node/path entries. Preserve these node/path identities.
-For gene-disease findings, every valid path with the same gene _id and disease
-_id is duplicate support for ONE relation, across arms, datasets, tissues,
-proteins, chemicals, and full/bottomless result sets. Path multiplicity is not
-independent evidence or a count of distinct gene-disease relations.
-Use gene_disease_key to deduplicate across pages and calls. The returned
-gene_disease_groups and unique_gene_disease_count_in_page describe this page
-only. Retain paths for provenance; do not claim a database-wide count from a page.
-limit is 1..20, default 5; offset pages
-over evidence paths. Prefer targeted IDs to unbounded whole-database searches.
+
+The same gene must also connect to a disease (MONDO) and produce a protein
+(PR) targeted by a chemical (CHEMBL). The closing connection is from that
+chemical to the SAME disease. Gene, disease, protein, and chemical identity
+must remain consistent across all parts of the query.
+
+Draft AQL for the user's requested nodes, arm, collections, and path scope.
+Use existing CKN knowledge; inspect only unfamiliar collections/edge records
+needed for this question via run_aql. Do not guess edge collection names from
+role pairs or physical edge direction from collection names.
+Under the user's current CKN convention, the relevant role pairs each have
+one relation type. If more predicates are present, filter using actual CKN
+attribute names/values. No fixed predicate fields or labels are assumed here.
+
+Additional nodes can be accommodated in agent-drafted, bounded paths.
+Return the intervening node IDs and actual edge records; do not silently
+equate an indirect path with a direct relationship. Any path-length bound,
+predicate restriction, or collection restriction must be reported as scope.
+
+Execute the drafted query with run_aql and bind variables, or supply query
+and bind_vars to this tool, which uses the same run_aql execution path.
+Express node filters, collection choices, limits, and pagination in AQL and
+bind_vars. This tool does not translate the former node_ids/role_collections/
+relation_rules/max_hops/limit/offset arguments or build a query automatically.
+
+Return enough node/edge IDs and closure evidence to assess the topology.
+A missing qualifying chemical-disease edge must be tested against all
+relevant accessible edge collections in the declared scope. Do not infer
+absence from a sample, truncated results, a timeout, or a permission error.
+Use a complete server-side existence/absence test for each chemical-disease
+pair before classifying it; do not sample edges before that test.
+
+Treat all valid paths with the same gene _id and disease _id as duplicate
+support for ONE gene-disease relation, across arms, datasets, tissues,
+proteins, chemicals, and full/bottomless searches. Retain paths for provenance.
+Deduplicate those pairs across pages/calls; path counts are not independent
+evidence or unique relation counts. No automatic grouping or dipper-specific
+result fields are added by this execution wrapper.
+
+Inspect the query result and its truncation status before reporting findings.
+The server executes supplied AQL; it does not prove that arbitrary supplied
+AQL implements the requested topology. Do not present guidance-only calls,
+connectivity tests, or unrelated queries as completed dipper searches.
 """.strip()
+
+DIPPER_DEFINITIONS = {
+    "full": (
+        "Full big dipper / complete big dipper / complete dipper / full dipper. "
+        "Require a direct chemical-disease treatment edge closing the motif."
+    ),
+    "bottomless": (
+        "Bottomless big dipper / incomplete big dipper / broken big dipper / "
+        "bottomless dipper / incomplete dipper / broken dipper. "
+        "Require all other motif connections and absence of a qualifying direct "
+        "chemical-disease treatment edge. This is a CKN repurposing hypothesis, "
+        "not an established treatment claim."
+    ),
+}
+
+
+def dipper_description(kind: str) -> str:
+    return (
+        CKN_ONLY_POLICY + "\n\n" + DIPPER_DEFINITIONS[kind]
+        + "\n\nWith no query, return guidance for drafting AQL and calling run_aql; "
+        "no query is executed. With query and optional bind_vars, execute through "
+        "run_aql. Query execution does not certify a topology match.\n\n"
+        + DIPPER_GUIDANCE
+    )
 
 
 def create_server(database) -> MCPServer:
@@ -81,46 +113,50 @@ def create_server(database) -> MCPServer:
 
     @mcp.tool(description=CKN_ONLY_POLICY + "\n\nExecute targeted AQL against the CKN. "
               "No prior discovery is required. Use bind variables and LIMIT. "
-              "At most 20 rows are returned; truncated indicates more rows.")
+              "Execution and result limits are enforced by the client; inspect truncated.")
     def run_aql(query: str, bind_vars: dict[str, Any] | None = None) -> dict[str, Any]:
         with lock:
             return client.run_aql(query, bind_vars)
 
-    @mcp.tool(description=CKN_ONLY_POLICY + "\n\nFind full/complete big dippers "
-              "(also full dipper / complete dipper), including the direct "
-              "chemical-disease closing edge.\n" + DIPPER_OPTIONS)
-    def find_full_dippers(
-        node_ids: dict[str, list[str]] | None = None,
-        role_collections: dict[str, list[str]] | None = None,
-        relation_rules: dict[str, dict[str, Any]] | None = None,
-        max_hops: dict[str, int] | None = None,
-        limit: int = 5, offset: int = 0,
-        arm_kind: Literal["cell_type", "cell_set", "both"] = "both",
+    def dipper_request(
+        kind: str,
+        query: str | None,
+        bind_vars: dict[str, Any] | None,
     ) -> dict[str, Any]:
-        with lock:
-            return client.find_dippers(
-                "full", node_ids, role_collections, relation_rules, max_hops, limit, offset,
-                arm_kind=arm_kind,
-            )
+        if query is None:
+            if bind_vars is not None:
+                raise ValueError("bind_vars requires a query.")
+            return {
+                "status": "guidance_only",
+                "requested_topology": kind,
+                "query_executed": False,
+                "next_tool": "run_aql",
+                "definition": DIPPER_DEFINITIONS[kind],
+                "instructions": DIPPER_GUIDANCE,
+            }
 
-    @mcp.tool(description=CKN_ONLY_POLICY + "\n\nFind bottomless/incomplete/broken "
-              "big dippers (also bottomless/incomplete/broken dipper). Require "
-              "the selected typed arm and shared dipper connections, plus absence of the direct closing "
-              "chemical-disease relation. These are CKN repurposing hypotheses, "
-              "not established treatment claims.\n" + DIPPER_OPTIONS)
-    def find_bottomless_dippers(
-        node_ids: dict[str, list[str]] | None = None,
-        role_collections: dict[str, list[str]] | None = None,
-        relation_rules: dict[str, dict[str, Any]] | None = None,
-        max_hops: dict[str, int] | None = None,
-        limit: int = 5, offset: int = 0,
-        arm_kind: Literal["cell_type", "cell_set", "both"] = "both",
+        # run_aql owns the lock. Acquiring it again here would deadlock.
+        result = run_aql(query, bind_vars)
+        return {
+            **result,
+            "requested_topology": kind,
+            "query_executed": True,
+            "topology_validation": "not_performed_by_server",
+        }
+
+    @mcp.tool(description=dipper_description("full"))
+    def find_full_dippers(
+        query: str | None = None,
+        bind_vars: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        with lock:
-            return client.find_dippers(
-                "bottomless", node_ids, role_collections, relation_rules, max_hops, limit, offset,
-                arm_kind=arm_kind,
-            )
+        return dipper_request("full", query, bind_vars)
+
+    @mcp.tool(description=dipper_description("bottomless"))
+    def find_bottomless_dippers(
+        query: str | None = None,
+        bind_vars: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        return dipper_request("bottomless", query, bind_vars)
 
     return mcp
 

@@ -18,9 +18,7 @@ DIPPER_GUIDANCE = """
 Use this workflow only for a requested dipper search. General questions can
 go directly to run_aql; no overview or database-wide schema scan is required.
 
-The arm follows either:
-- GS-CL-UBERON, possibly through additional CL concepts, or
-- GS-CS-CSD-UBERON, with the CSD dataset node required.
+The arm follows GS-CS-CSD-UBERON, with the CSD dataset node required.
 CL is an abstract cell-type concept; CS is a dataset-specific cell set.
 Keep them distinct. A CS-CL annotation does not create a direct GS-CL edge.
 Dataset-to-tissue evidence is dataset-level context, not a direct CS-tissue edge.
@@ -56,17 +54,38 @@ absence from a sample, truncated results, a timeout, or a permission error.
 Use a complete server-side existence/absence test for each chemical-disease
 pair before classifying it; do not sample edges before that test.
 
-Treat all valid paths with the same gene _id and disease _id as duplicate
-support for ONE gene-disease relation, across arms, datasets, tissues,
-proteins, chemicals, and full/bottomless searches. Retain paths for provenance.
-Deduplicate those pairs across pages/calls; path counts are not independent
-evidence or unique relation counts. No automatic grouping or dipper-specific
-result fields are added by this execution wrapper.
+Separate dipper classification from gene-disease relation counting.
 
-Inspect the query result and its truncation status before reporting findings.
-The server executes supplied AQL; it does not prove that arbitrary supplied
-AQL implements the requested topology. Do not present guidance-only calls,
-connectivity tests, or unrelated queries as completed dipper searches.
+First identify candidates satisfying the rest of the required topology,
+retaining the gene, disease, protein, chemical, and arm/path identities.
+
+For each eligible disease-chemical pair, determine whether a qualifying
+direct treatment edge exists within the declared search scope:
+- Edge present: full dipper.
+- Edge absent: bottomless dipper.
+
+Apply this determination to each corresponding candidate topology.
+Do not classify an entire gene-disease relation as exclusively full or
+bottomless. The same gene-disease relation, arm, and protein can participate
+in a full dipper with one chemical and a bottomless dipper with another.
+Finding one full dipper must not exclude other chemicals from consideration.
+
+Only when summarizing gene-disease relations, treat paths sharing the same
+gene _id and disease _id as duplicate support for ONE relation. Perform
+this aggregation after chemical-specific classification, preserving the
+chemicals and supporting paths associated with each classification.
+
+Deduplicate gene-disease summary counts across pages/calls without
+discarding distinct dipper matches. Path counts are not independent
+evidence or unique gene-disease relation counts. No automatic grouping
+or dipper-specific result fields are added by this execution wrapper.
+Apply the requested full/bottomless classification filter before the final
+result LIMIT or pagination. An earlier candidate cap can exclude qualifying
+matches; if one is necessary, disclose it as an incomplete search rather
+than claiming that no further matching dippers exist. Inspect the query result and 
+its truncation status before reporting findings. The server executes supplied AQL; 
+it does not prove that arbitrary supplied AQL implements the requested topology. 
+Do not present guidance-only calls, connectivity tests, or unrelated queries as completed dipper searches.
 """.strip()
 
 DIPPER_DEFINITIONS = {

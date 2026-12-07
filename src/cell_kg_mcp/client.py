@@ -199,57 +199,6 @@ counts are not database-wide totals.
 """.strip() + "\n\nBUNDLED COLLECTION CATALOG:\n" + CATALOG_TEXT
 
 
-# Specialized guidance is attached only to the two dipper tool descriptions.
-# It is not part of the global instructions or the general AQL executor.
-DIPPER_INSTRUCTIONS = """
-
-Full/complete big dipper, complete dipper, and full dipper mean the same motif.
-Bottomless/incomplete/broken big dipper and bottomless/incomplete/broken dipper
-mean the corresponding motif without the closing chemical-disease edge.
-Both require one of TWO DISTINCT arms: gene-cell_type-anatomy (GS-CL-UBERON),
-or gene-cell_set-dataset-anatomy (GS-CS-CSD-UBERON), plus the shared
-gene-disease and gene-protein-chemical paths.
-CL is an abstract Cell Ontology cell-type concept. CS is a cell set within
-a single-cell transcriptomics dataset represented by CSD. They are different
-concepts. A gene can have edges to either or both; preserve the distinction.
-The dipper tools accept arm_kind=cell_type, cell_set, or both (the default).
-Each match identifies its arm_kind and has a typed cell_type or cell_set node.
-Keep CL and CS node/path identities distinct; do not equate their identifiers or turn a
-gene-CS edge into a direct gene-CL assertion. A CS-CL annotation, if present,
-is a distinct graph edge; it is never assumed or followed implicitly.
-Only describe a dataset identity or CS-CSD link after inspecting actual CKN
-records/edges. The CS arm REQUIRES a CSD dataset node and both CS-CSD and
-CSD-UBERON connections. A direct CS-UBERON edge cannot replace those steps.
-A CSD-UBERON edge supplies dataset-level anatomical context. Do not report
-it as a direct CS-UBERON edge or automatically as localization of every cell.
-The CL arm may reach tissue directly or through other CL nodes. The default
-cell_type_anatomy depth is at most 3 edges, with intermediate nodes restricted
-to cell_type collections. Report an indirect CL-to-tissue path as indirect;
-do not assert a direct edge, ancestry, or subtype semantics without evidence.
-For gene-disease findings, treat all valid paths with the same gene _id and
-disease _id as duplicate support for ONE gene-disease relation. A qualifying
-path establishes its presence; additional paths do not establish additional
-relations or independent evidence. This applies across CL and CS arms,
-datasets, tissues, proteins, chemicals, and full/bottomless result sets.
-Retain each path for provenance and inspection while deduplicating relation
-counts by the (gene _id, disease _id) pair, including across result pages.
-gene_disease_groups and unique_gene_disease_count_in_page summarize ONLY
-the returned page; do not present a page count as a database-wide total.
-The closing edge must connect the chemical to that SAME disease.
-The user states that, in the current CKN, each relevant role pair has one
-relation type. Therefore actual edges establish the requested relation under
-that convention. Do not infer physical edge direction from collection names.
-When multiple predicates are introduced, supply relation_rules using values
-observed in CKN records. Do not invent predicate names from external sources.
-Except for cell_type_anatomy, default searches require direct edges. Longer paths are reported as
-extended topology candidates: a path alone does not establish the meaning of
-a direct biological relationship. The closing edge always remains direct.
-A bottomless dipper is a CKN repurposing hypothesis, not a treatment claim.
-The dipper tools internally read collection names/types to include current
-edge collections; this does not require a separate overview/refresh call.
-""".strip() + "\n\nDIPPER CONNECTION MEANINGS:\n" + RELATION_TEXT
-
-
 def connect_arango():
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)

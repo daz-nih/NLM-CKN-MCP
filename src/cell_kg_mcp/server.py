@@ -103,14 +103,14 @@ DIPPER_DEFINITIONS = {
 }
 
 
-def dipper_description(kind: str) -> str:
-    return (
-        CKN_ONLY_POLICY + "\n\n" + DIPPER_DEFINITIONS[kind]
-        + "\n\nWith no query, return guidance for drafting AQL and calling run_aql; "
-        "no query is executed. With query and optional bind_vars, execute through "
-        "run_aql. Query execution does not certify a topology match.\n\n"
-        + DIPPER_GUIDANCE
-    )
+# def dipper_description(kind: str) -> str:
+#     return (
+#         CKN_ONLY_POLICY + "\n\n" + DIPPER_DEFINITIONS[kind]
+#         + "\n\nWith no query, return guidance for drafting AQL and calling run_aql; "
+#         "no query is executed. With query and optional bind_vars, execute through "
+#         "run_aql. Query execution does not certify a topology match.\n\n"
+#         + DIPPER_GUIDANCE
+#     )
 
 
 def create_server(database) -> MCPServer:
@@ -137,45 +137,45 @@ def create_server(database) -> MCPServer:
         with lock:
             return client.run_aql(query, bind_vars)
 
-    def dipper_request(
-        kind: str,
-        query: str | None,
-        bind_vars: dict[str, Any] | None,
-    ) -> dict[str, Any]:
-        if query is None:
-            if bind_vars is not None:
-                raise ValueError("bind_vars requires a query.")
-            return {
-                "status": "guidance_only",
-                "requested_topology": kind,
-                "query_executed": False,
-                "next_tool": "run_aql",
-                "definition": DIPPER_DEFINITIONS[kind],
-                "instructions": DIPPER_GUIDANCE,
-            }
+    # def dipper_request(
+    #     kind: str,
+    #     query: str | None,
+    #     bind_vars: dict[str, Any] | None,
+    # ) -> dict[str, Any]:
+    #     if query is None:
+    #         if bind_vars is not None:
+    #             raise ValueError("bind_vars requires a query.")
+    #         return {
+    #             "status": "guidance_only",
+    #             "requested_topology": kind,
+    #             "query_executed": False,
+    #             "next_tool": "run_aql",
+    #             "definition": DIPPER_DEFINITIONS[kind],
+    #             "instructions": DIPPER_GUIDANCE,
+    #         }
 
-        # run_aql owns the lock. Acquiring it again here would deadlock.
-        result = run_aql(query, bind_vars)
-        return {
-            **result,
-            "requested_topology": kind,
-            "query_executed": True,
-            "topology_validation": "not_performed_by_server",
-        }
+    #     # run_aql owns the lock. Acquiring it again here would deadlock.
+    #     result = run_aql(query, bind_vars)
+    #     return {
+    #         **result,
+    #         "requested_topology": kind,
+    #         "query_executed": True,
+    #         "topology_validation": "not_performed_by_server",
+    #     }
 
-    @mcp.tool(description=dipper_description("full"))
-    def find_full_dippers(
-        query: str | None = None,
-        bind_vars: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        return dipper_request("full", query, bind_vars)
+    # @mcp.tool(description=dipper_description("full"))
+    # def find_full_dippers(
+    #     query: str | None = None,
+    #     bind_vars: dict[str, Any] | None = None,
+    # ) -> dict[str, Any]:
+    #     return dipper_request("full", query, bind_vars)
 
-    @mcp.tool(description=dipper_description("bottomless"))
-    def find_bottomless_dippers(
-        query: str | None = None,
-        bind_vars: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        return dipper_request("bottomless", query, bind_vars)
+    # @mcp.tool(description=dipper_description("bottomless"))
+    # def find_bottomless_dippers(
+    #     query: str | None = None,
+    #     bind_vars: dict[str, Any] | None = None,
+    # ) -> dict[str, Any]:
+    #     return dipper_request("bottomless", query, bind_vars)
 
     return mcp
 

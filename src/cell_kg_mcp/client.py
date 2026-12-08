@@ -97,6 +97,7 @@ def arm_legs(arm_role: str) -> dict[str, tuple[str, str]]:
 LEGS = {name: pair for arm_role in ARM_ROLES for name, pair in arm_legs(arm_role).items()}
 RELATIONS = (*LEGS, "cell_type_cell_type", "chemical_disease")
 DEFAULT_MAX_HOPS = {**{name: 1 for name in LEGS}, "cell_type_anatomy": 3}
+RELATION_MEANINGS = {}
 # RELATION_MEANINGS = {
 #     "gene_cell_type": "Gene expression is associated with the abstract cell-type concept represented by CL.",
 #     "cell_type_anatomy": "The cell-type concept has an anatomical association.",

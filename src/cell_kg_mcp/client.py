@@ -34,7 +34,7 @@ COLLECTION_DESCRIPTIONS = {}
 #     "UBERON": "Anatomical structures from Uberon Ontology",
 # }
 
-PARIED_NAMED_COLLECTIONS = ()
+PAIR_NAMED_COLLECTIONS = ()
 # PAIR_NAMED_COLLECTIONS = (
 #     "CHEMBL-MONDO",
 #     "CHEMBL-PR",

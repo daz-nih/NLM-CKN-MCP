@@ -18,59 +18,57 @@ MAX_ROWS = 100
 # Replace unconfirmed descriptions when their meanings are verified.
 # Ontology prefix meanings are hints about collection purpose,
 # not assertions about the fields or records currently present.
-COLLECTION_DESCRIPTIONS = {}
-# COLLECTION_DESCRIPTIONS = {
-#     "BGS": "Binary gene set; top genes specifically expressed in that cell cluster versus other clusters within the same dataset",
-#     "BMC": "Biomarker combination; combination of genes that can be used to discriminate this cell cluster from other clusters within the same dataset",
-#     "CHEMBL": "Chemical substances from ChEMBL",
-#     "CL": "Cell types from Cell Ontology",
-#     "CS": "Cell set; clusters of cells identified in a cell set dataset",
-#     "CSD": "Cell set dataset; dataset from a publication that contains cell sets",
-#     "GS": "Gene symbol",
-#     "MONDO": "Diseases from Mondo Ontology",
-#     "NCBITaxon": "Organism/taxon from NCBI Taxonomy",
-#     "PR": "Proteins from Protein Ontology",
-#     "PUB": "Publication",
-#     "UBERON": "Anatomical structures from Uberon Ontology",
-# }
 
-PAIR_NAMED_COLLECTIONS = ()
-# PAIR_NAMED_COLLECTIONS = (
-#     "CHEMBL-MONDO",
-#     "CHEMBL-PR",
-#     "CL-CL",
-#     "CL-CSD",
-#     "CL-NCBITaxon",
-#     "CL-PR",
-#     "CL-UBERON",
-#     "CS-BGS",
-#     "CS-BMC",
-#     "CS-CL",
-#     "CS-GS",
-#     "CS-UBERON",
-#     "CSD-CS",
-#     "CSD-PUB",
-#     "CSD-UBERON",
-#     "GS-BGS",
-#     "GS-BMC",
-#     "GS-MONDO",
-#     "GS-PR",
-#     "MONDO-MONDO",
-#     "MONDO-NCBITaxon",
-#     "PR-CL",
-#     "PR-PR",
-#     "UBERON-CL",
-#     "UBERON-NCBITaxon",
-#     "UBERON-PR",
-#     "UBERON-UBERON",
-# )
+COLLECTION_DESCRIPTIONS = {
+    "BGS": "Binary gene set; top genes specifically expressed in that cell cluster versus other clusters within the same dataset",
+    "BMC": "Biomarker combination; combination of genes that can be used to discriminate this cell cluster from other clusters within the same dataset",
+    "CHEMBL": "Chemical substances from ChEMBL",
+    "CL": "Cell types from Cell Ontology",
+    "CS": "Cell set; clusters of cells identified in a cell set dataset",
+    "CSD": "Cell set dataset; dataset from a publication that contains cell sets",
+    "GS": "Gene symbol",
+    "MONDO": "Diseases from Mondo Ontology",
+    "NCBITaxon": "Organism/taxon from NCBI Taxonomy",
+    "PR": "Proteins from Protein Ontology",
+    "PUB": "Publication",
+    "UBERON": "Anatomical structures from Uberon Ontology",
+}
 
-ROLE_COLLECTIONS = {}
-# ROLE_COLLECTIONS = {
-#     "gene": ["GS"], "cell_type": ["CL"], "cell_set": ["CS"],
-#     "dataset": ["CSD"], "anatomy": ["UBERON"],
-#     "disease": ["MONDO"], "protein": ["PR"], "chemical": ["CHEMBL"],
-# }
+PAIR_NAMED_COLLECTIONS = (
+    "CHEMBL-MONDO",
+    "CHEMBL-PR",
+    "CL-CL",
+    "CL-CSD",
+    "CL-NCBITaxon",
+    "CL-PR",
+    "CL-UBERON",
+    "CS-BGS",
+    "CS-BMC",
+    "CS-CL",
+    "CS-GS",
+    "CS-UBERON",
+    "CSD-CS",
+    "CSD-PUB",
+    "CSD-UBERON",
+    "GS-BGS",
+    "GS-BMC",
+    "GS-MONDO",
+    "GS-PR",
+    "MONDO-MONDO",
+    "MONDO-NCBITaxon",
+    "PR-CL",
+    "PR-PR",
+    "UBERON-CL",
+    "UBERON-NCBITaxon",
+    "UBERON-PR",
+    "UBERON-UBERON",
+)
+
+ROLE_COLLECTIONS = {
+    "gene": ["GS"], "cell_type": ["CL"], "cell_set": ["CS"],
+    "dataset": ["CSD"], "anatomy": ["UBERON"],
+    "disease": ["MONDO"], "protein": ["PR"], "chemical": ["CHEMBL"],
+}
 COMMON_LEGS = {
     "gene_disease": ("gene", "disease"),
     "gene_protein": ("gene", "protein"),
@@ -98,24 +96,24 @@ LEGS = {name: pair for arm_role in ARM_ROLES for name, pair in arm_legs(arm_role
 RELATIONS = (*LEGS, "cell_type_cell_type", "chemical_disease")
 DEFAULT_MAX_HOPS = {**{name: 1 for name in LEGS}, "cell_type_anatomy": 3}
 RELATION_MEANINGS = {}
-# RELATION_MEANINGS = {
-#     "gene_cell_type": "Gene expression is associated with the abstract cell-type concept represented by CL.",
-#     "cell_type_anatomy": "The cell-type concept has an anatomical association.",
-#     "cell_type_cell_type": "An explicit connection between CL concepts; inspect its predicate before interpreting it.",
-#     "gene_cell_set": "The gene is expressed in the dataset-specific cell set represented by CS.",
-#     "cell_set_dataset": "The cell set belongs to the cell set dataset.",
-#     "dataset_anatomy": "The cell set dataset connects to the anatomical structure/tissue.",
-#     "gene_disease": "The gene is associated with the disease.",
-#     "gene_protein": "The gene produces the protein.",
-#     "protein_chemical": "The protein is targeted by the chemical substance.",
-#     "chemical_disease": "The chemical substance treats the disease.",
-# }
+RELATION_MEANINGS = {
+    "gene_cell_type": "Gene expression is associated with the abstract cell-type concept represented by CL.",
+    "cell_type_anatomy": "The cell-type concept has an anatomical association.",
+    "cell_type_cell_type": "An explicit connection between CL concepts; inspect its predicate before interpreting it.",
+    "gene_cell_set": "The gene is expressed in the dataset-specific cell set represented by CS.",
+    "cell_set_dataset": "The cell set belongs to the cell set dataset.",
+    "dataset_anatomy": "The cell set dataset connects to the anatomical structure/tissue.",
+    "gene_disease": "The gene is associated with the disease.",
+    "gene_protein": "The gene produces the protein.",
+    "protein_chemical": "The protein is targeted by the chemical substance.",
+    "chemical_disease": "The chemical substance treats the disease.",
+}
 RELATION_TEXT = "\n".join(f"{name}: {meaning}" for name, meaning in RELATION_MEANINGS.items())
 
 # # Optional deployment defaults. Keep empty for the current single-relation
 # # convention. Later add rules using field names/values observed in CKN edges.
 # # A per-call relation_rules entry replaces the default for that connection.
-# DEFAULT_RELATION_RULES: dict[str, dict[str, Any]] = {}
+DEFAULT_RELATION_RULES: dict[str, dict[str, Any]] = {}
 
 CKN_ONLY_POLICY = """
 Use only data returned from the connected CKN database as evidence about
@@ -229,10 +227,10 @@ class CellKgClient:
     def overview(self) -> dict:
         return deepcopy(self.catalog)
 
-    # def refresh_catalog(self) -> dict:
-    #     refreshed = build_catalog(self.database.collections())
-    #     self.catalog = refreshed
-    #     return self.overview()
+    def refresh_catalog(self) -> dict:
+        refreshed = build_catalog(self.database.collections())
+        self.catalog = refreshed
+        return self.overview()
 
     def run_aql(self, query: str, bind_vars: dict | None = None,
                 limit: int = MAX_ROWS) -> dict:

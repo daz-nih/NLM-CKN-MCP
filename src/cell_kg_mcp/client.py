@@ -18,6 +18,7 @@ MAX_ROWS = 100
 # Replace unconfirmed descriptions when their meanings are verified.
 # Ontology prefix meanings are hints about collection purpose,
 # not assertions about the fields or records currently present.
+COLLECTION_DESCRIPTIONS = {}
 # COLLECTION_DESCRIPTIONS = {
 #     "BGS": "Binary gene set; top genes specifically expressed in that cell cluster versus other clusters within the same dataset",
 #     "BMC": "Biomarker combination; combination of genes that can be used to discriminate this cell cluster from other clusters within the same dataset",
@@ -33,6 +34,7 @@ MAX_ROWS = 100
 #     "UBERON": "Anatomical structures from Uberon Ontology",
 # }
 
+PARIED_NAMED_COLLECTIONS = ()
 # PAIR_NAMED_COLLECTIONS = (
 #     "CHEMBL-MONDO",
 #     "CHEMBL-PR",
@@ -63,37 +65,38 @@ MAX_ROWS = 100
 #     "UBERON-UBERON",
 # )
 
+ROLE_COLLECTIONS = {}
 # ROLE_COLLECTIONS = {
 #     "gene": ["GS"], "cell_type": ["CL"], "cell_set": ["CS"],
 #     "dataset": ["CSD"], "anatomy": ["UBERON"],
 #     "disease": ["MONDO"], "protein": ["PR"], "chemical": ["CHEMBL"],
 # }
-# COMMON_LEGS = {
-#     "gene_disease": ("gene", "disease"),
-#     "gene_protein": ("gene", "protein"),
-#     "protein_chemical": ("protein", "chemical"),
-# }
-# ARM_ROLES = ("cell_type", "cell_set")
+COMMON_LEGS = {
+    "gene_disease": ("gene", "disease"),
+    "gene_protein": ("gene", "protein"),
+    "protein_chemical": ("protein", "chemical"),
+}
+ARM_ROLES = ("cell_type", "cell_set")
 
 
-# def arm_legs(arm_role: str) -> dict[str, tuple[str, str]]:
-#     if arm_role == "cell_type":
-#         return {
-#             "gene_cell_type": ("gene", "cell_type"),
-#             "cell_type_anatomy": ("cell_type", "anatomy"),
-#             **COMMON_LEGS,
-#         }
-#     return {
-#         "gene_cell_set": ("gene", "cell_set"),
-#         "cell_set_dataset": ("cell_set", "dataset"),
-#         "dataset_anatomy": ("dataset", "anatomy"),
-#         **COMMON_LEGS,
-#     }
+def arm_legs(arm_role: str) -> dict[str, tuple[str, str]]:
+    if arm_role == "cell_type":
+        return {
+            "gene_cell_type": ("gene", "cell_type"),
+            "cell_type_anatomy": ("cell_type", "anatomy"),
+            **COMMON_LEGS,
+        }
+    return {
+        "gene_cell_set": ("gene", "cell_set"),
+        "cell_set_dataset": ("cell_set", "dataset"),
+        "dataset_anatomy": ("dataset", "anatomy"),
+        **COMMON_LEGS,
+    }
 
 
-# LEGS = {name: pair for arm_role in ARM_ROLES for name, pair in arm_legs(arm_role).items()}
-# RELATIONS = (*LEGS, "cell_type_cell_type", "chemical_disease")
-# DEFAULT_MAX_HOPS = {**{name: 1 for name in LEGS}, "cell_type_anatomy": 3}
+LEGS = {name: pair for arm_role in ARM_ROLES for name, pair in arm_legs(arm_role).items()}
+RELATIONS = (*LEGS, "cell_type_cell_type", "chemical_disease")
+DEFAULT_MAX_HOPS = {**{name: 1 for name in LEGS}, "cell_type_anatomy": 3}
 # RELATION_MEANINGS = {
 #     "gene_cell_type": "Gene expression is associated with the abstract cell-type concept represented by CL.",
 #     "cell_type_anatomy": "The cell-type concept has an anatomical association.",
@@ -106,7 +109,7 @@ MAX_ROWS = 100
 #     "protein_chemical": "The protein is targeted by the chemical substance.",
 #     "chemical_disease": "The chemical substance treats the disease.",
 # }
-# RELATION_TEXT = "\n".join(f"{name}: {meaning}" for name, meaning in RELATION_MEANINGS.items())
+RELATION_TEXT = "\n".join(f"{name}: {meaning}" for name, meaning in RELATION_MEANINGS.items())
 
 # # Optional deployment defaults. Keep empty for the current single-relation
 # # convention. Later add rules using field names/values observed in CKN edges.
@@ -130,37 +133,37 @@ stored publication references may be reported without retrieving them.
 """.strip()
 
 
-# def build_catalog(collections: list[dict] | None = None) -> dict:
-#     bundled = collections is None
-#     if bundled:
-#         collections = [
-#             {"name": name, "type": "not_verified"}
-#             for name in sorted(set(COLLECTION_DESCRIPTIONS) | set(PAIR_NAMED_COLLECTIONS))
-#         ]
-#     return {
-#         "database": ARANGO_DATABASE,
-#         "catalog_source": "bundled_inventory" if bundled else "live_metadata",
-#         "collections": [
-#             {
-#                 "name": c["name"], "type": c.get("type", "not_verified"),
-#                 "description": COLLECTION_DESCRIPTIONS.get(
-#                     c["name"], "Inspect CKN records for this collection's meaning."
-#                 ),
-#             }
-#             for c in sorted(collections, key=lambda c: c["name"])
-#             if not c["name"].startswith("_")
-#         ],
-#         "notes": [
-#             "Navigation guidance, not an allowlist or field schema.",
-#             "Names alone do not establish edge predicates or directions.",
-#             "Refresh is explicit and applies to this server session.",
-#         ],
-#     }
+def build_catalog(collections: list[dict] | None = None) -> dict:
+    bundled = collections is None
+    if bundled:
+        collections = [
+            {"name": name, "type": "not_verified"}
+            for name in sorted(set(COLLECTION_DESCRIPTIONS) | set(PAIR_NAMED_COLLECTIONS))
+        ]
+    return {
+        "database": ARANGO_DATABASE,
+        "catalog_source": "bundled_inventory" if bundled else "live_metadata",
+        "collections": [
+            {
+                "name": c["name"], "type": c.get("type", "not_verified"),
+                "description": COLLECTION_DESCRIPTIONS.get(
+                    c["name"], "Inspect CKN records for this collection's meaning."
+                ),
+            }
+            for c in sorted(collections, key=lambda c: c["name"])
+            if not c["name"].startswith("_")
+        ],
+        "notes": [
+            "Navigation guidance, not an allowlist or field schema.",
+            "Names alone do not establish edge predicates or directions.",
+            "Refresh is explicit and applies to this server session.",
+        ],
+    }
 
 
-# CATALOG_TEXT = "\n".join(
-#     f"{name}: {description}" for name, description in COLLECTION_DESCRIPTIONS.items()
-# ) + "\nOther known collections: " + ", ".join(PAIR_NAMED_COLLECTIONS)
+CATALOG_TEXT = "\n".join(
+    f"{name}: {description}" for name, description in COLLECTION_DESCRIPTIONS.items()
+) + "\nOther known collections: " + ", ".join(PAIR_NAMED_COLLECTIONS)
 
 CKN_INSTRUCTIONS = CKN_ONLY_POLICY + "\n\n" + """
 You are a general-purpose query interface to the connected CKN database.

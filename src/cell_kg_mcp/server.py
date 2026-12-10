@@ -194,8 +194,6 @@ def create_server(database) -> MCPServer:
     ) -> dict[str, Any]:
         return dipper_request("bottomless", query, bind_vars)
 
-    return mcp
-
     @mcp.tool(
         description=CKN_ONLY_POLICY
         + "\n\nInspect an AQL execution plan without running the query. "
@@ -212,6 +210,8 @@ def create_server(database) -> MCPServer:
     ) -> dict[str, Any]:
         with lock:
             return client.explain_aql(query, bind_vars)
+
+    return mcp
 
 def main() -> None:
     driver, database = connect_arango()

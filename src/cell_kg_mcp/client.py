@@ -64,57 +64,6 @@ PAIR_NAMED_COLLECTIONS = (
     "UBERON-UBERON",
 )
 
-ROLE_COLLECTIONS = {
-    "gene": ["GS"], "cell_type": ["CL"], "cell_set": ["CS"],
-    "dataset": ["CSD"], "anatomy": ["UBERON"],
-    "disease": ["MONDO"], "protein": ["PR"], "chemical": ["CHEMBL"],
-}
-COMMON_LEGS = {
-    "gene_disease": ("gene", "disease"),
-    "gene_protein": ("gene", "protein"),
-    "protein_chemical": ("protein", "chemical"),
-}
-ARM_ROLES = ("cell_type", "cell_set")
-
-
-def arm_legs(arm_role: str) -> dict[str, tuple[str, str]]:
-    if arm_role == "cell_type":
-        return {
-            "gene_cell_type": ("gene", "cell_type"),
-            "cell_type_anatomy": ("cell_type", "anatomy"),
-            **COMMON_LEGS,
-        }
-    return {
-        "gene_cell_set": ("gene", "cell_set"),
-        "cell_set_dataset": ("cell_set", "dataset"),
-        "dataset_anatomy": ("dataset", "anatomy"),
-        **COMMON_LEGS,
-    }
-
-
-LEGS = {name: pair for arm_role in ARM_ROLES for name, pair in arm_legs(arm_role).items()}
-RELATIONS = (*LEGS, "cell_type_cell_type", "chemical_disease")
-DEFAULT_MAX_HOPS = {**{name: 1 for name in LEGS}, "cell_type_anatomy": 3}
-RELATION_MEANINGS = {}
-RELATION_MEANINGS = {
-    "gene_cell_type": "Gene expression is associated with the abstract cell-type concept represented by CL.",
-    "cell_type_anatomy": "The cell-type concept has an anatomical association.",
-    "cell_type_cell_type": "An explicit connection between CL concepts; inspect its predicate before interpreting it.",
-    "gene_cell_set": "The gene is expressed in the dataset-specific cell set represented by CS.",
-    "cell_set_dataset": "The cell set belongs to the cell set dataset.",
-    "dataset_anatomy": "The cell set dataset connects to the anatomical structure/tissue.",
-    "gene_disease": "The gene is associated with the disease.",
-    "gene_protein": "The gene produces the protein.",
-    "protein_chemical": "The protein is targeted by the chemical substance.",
-    "chemical_disease": "The chemical substance treats the disease.",
-}
-RELATION_TEXT = "\n".join(f"{name}: {meaning}" for name, meaning in RELATION_MEANINGS.items())
-
-# # Optional deployment defaults. Keep empty for the current single-relation
-# # convention. Later add rules using field names/values observed in CKN edges.
-# # A per-call relation_rules entry replaces the default for that connection.
-DEFAULT_RELATION_RULES: dict[str, dict[str, Any]] = {}
-
 CKN_ONLY_POLICY = """
 Use only data returned from the connected CKN database as evidence about
 genes, cells, anatomy, diseases, proteins, chemicals, and their relationships.
@@ -242,10 +191,10 @@ records/edges. Dataset-level tissue context is not automatically localization
 of every cell set. Report actual intermediate nodes on indirect paths and do
 not assert a direct edge, ancestry, or subtype relationship without evidence.
 
-For gene-disease findings, treat all valid paths with the same gene _id and
-disease _id as duplicate support for ONE gene-disease relation. Additional
-paths do not establish additional relations or independent evidence, even
-when node types, datasets, tissues, proteins, or chemicals differ.
+Only when summarizing gene-disease relations, deduplicate summary counts
+by (gene _id, disease _id). Preserve entities and classifications needed
+for the requested result before performing that aggregation. Additional paths do not 
+establish additional gene-disease relations or count as independent evidence for that gene-disease relation.
 Retain the paths for provenance, deduplicating relation counts by the
 (gene _id, disease _id) pair across result pages and tool calls. Page-level
 counts are not database-wide totals.

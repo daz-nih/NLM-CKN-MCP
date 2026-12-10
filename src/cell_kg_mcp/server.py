@@ -179,6 +179,22 @@ def create_server(database) -> MCPServer:
 
     return mcp
 
+    @mcp.tool(
+        description=CKN_ONLY_POLICY
+        + "\n\nInspect an AQL execution plan without running the query. "
+        "Use on request or when investigating expensive queries, timeouts, "
+        "index usage, or full collection scans; it is not required before "
+        "every query. Returns optimizer estimates, not actual matches or "
+        "measured query runtime. A plan does not validate the query's "
+        "biological interpretation or dipper topology. "
+        "Call run_aql separately when query execution is wanted."
+    )
+    def explain_aql(
+        query: str,
+        bind_vars: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        with lock:
+            return client.explain_aql(query, bind_vars)
 
 def main() -> None:
     driver, database = connect_arango()

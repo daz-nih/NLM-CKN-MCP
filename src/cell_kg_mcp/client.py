@@ -262,4 +262,30 @@ class CellKgClient:
             "results": rows[:limit], "truncated": len(rows) > limit,
         }
 
+    def explain_aql(
+        self,
+        query: str,
+        bind_vars: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Return the optimizer's selected plan without executing the query."""
+        if not query.strip():
+            raise ValueError("query must not be empty.")
+
+        plan = self.database.aql.explain(
+            query,
+            bind_vars=bind_vars,
+            all_plans=False,
+        )
+        return {
+            "database": self.database.name,
+            "result_type": "execution_plan",
+            "query_executed": False,
+            "plan": plan,
+            "notes": [
+                "Cost and row estimates are optimizer estimates, not measured query runtime or observed match counts.",
+                "Planning statistics describe optimization, not execution of the query.",
+                "A valid plan does not verify that the query answers the intended question or implements a dipper topology.",
+            ],
+        }
+
     

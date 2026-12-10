@@ -85,7 +85,24 @@ matches; if one is necessary, disclose it as an incomplete search rather
 than claiming that no further matching dippers exist. Inspect the query result and 
 its truncation status before reporting findings. The server executes supplied AQL; 
 it does not prove that arbitrary supplied AQL implements the requested topology. 
-Do not present guidance-only calls, connectivity tests, or unrelated queries as completed dipper searches.
+Do not present guidance-only calls, connectivity tests, or unrelated queries as 
+completed dipper searches.
+
+The dipper definition specifies required relationships and consistent
+entity identities, not a mandatory starting collection, traversal order,
+or join order.
+
+Construct AQL around the user's constraints. Searches may begin with a
+gene, disease, cell set, cell-type concept, dataset, tissue, protein, or
+chemical. Do not force every request through a query that starts from a gene.
+
+For a CL-constrained search, establish the applicable CS nodes through
+actual CKN connections. Do not infer that mapping from names alone.
+CL constrains the CS-based motif; it does not replace CS or CSD.
+
+Regardless of the starting point, preserve the required topology and
+classify each eligible disease-chemical pair before gene-disease summary
+aggregation and final result pagination.
 """.strip()
 
 DIPPER_DEFINITIONS = {

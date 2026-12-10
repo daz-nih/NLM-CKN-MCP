@@ -144,6 +144,44 @@ attribute values, or edge records. Derive hypotheses from those findings,
 and distinguish hypotheses from facts explicitly stored in the CKN.
 """.strip()
 
+AQL_SELF_AUDIT_POLICY = """
+Review every query against the user's requested behavior before execution.
+Identify the intended scope, critical pass/fail conditions, and what each
+output row or count represents.
+Check node identity, join conditions, edge direction, predicate filters,
+subquery correlation, grouping/deduplication, and filter/LIMIT order.
+Do not silently weaken the user's constraints to obtain results.
+
+Use explain_aql when syntax or planning inspection helps; it is not required
+before every query. A valid plan does not establish semantic correctness,
+actual matches, or completeness.
+
+After execution, inspect errors, returned records, and truncation before
+answering. For complex or newly constructed relationship, classification,
+counting, or absence queries, perform targeted CKN verification queries
+through run_aql when feasible. Choose checks capable of exposing an error:
+look for returned records violating a required condition, independently
+inspect critical edges, or compare a count with a simpler query.
+Simply rerunning the same query is not an independent verification.
+Use a few focused checks proportional to the task. Review verification
+queries too, without recursively generating further checks for each check.
+
+Check completeness separately from correctness of returned records. A sample
+can support only the sampled records; a truncated page cannot establish a
+complete result or global count. Before reporting no matches, confirm the
+requested entities resolved and review restrictive joins/filters as needed.
+A failed verification query is inconclusive, not a successful check.
+
+If a check finds a discrepancy, correct the query and rerun the affected
+search and checks. Reassess affected checks after changing the query.
+If verification is infeasible or exceeds execution limits, report which
+properties remain unverified rather than claiming that an audit passed.
+
+Give a concise audit summary identifying checks actually performed, their
+observed outcomes, and material limitations. Distinguish review of query
+logic from database-backed verification. Do not invent checks, results,
+or an independent validation that did not occur.
+""".strip()
 
 def build_catalog(collections: list[dict] | None = None) -> dict:
     bundled = collections is None
@@ -213,6 +251,7 @@ Retain the paths for provenance, deduplicating relation counts by the
 counts are not database-wide totals.
 """.strip() + "\n\nBUNDLED COLLECTION CATALOG:\n" + CATALOG_TEXT
 
+CKN_INSTRUCTIONS += "\n\n" + AQL_SELF_AUDIT_POLICY
 
 def connect_arango():
     with warnings.catch_warnings():

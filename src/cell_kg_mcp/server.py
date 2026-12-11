@@ -12,8 +12,7 @@ except ImportError:
     if __package__:
         raise
     from client import CKN_INSTRUCTIONS, CKN_ONLY_POLICY, CellKgClient, connect_arango
-
-
+    
 DIPPER_GUIDANCE = """
 Use this workflow only for a requested dipper search. General questions can
 go directly to run_aql; no overview or database-wide schema scan is required.
@@ -148,11 +147,17 @@ def create_server(database) -> MCPServer:
             return client.refresh_catalog()
 
     @mcp.tool(description=CKN_ONLY_POLICY + "\n\nExecute targeted AQL against the CKN. "
-              "No prior discovery is required. Use bind variables and LIMIT. "
-              "Execution and result limits are enforced by the client; inspect truncated.")
+              "No prior discovery is required. Use bind variables. The client validates "
+              "the native AST and read-only plan before execution, and permits only "
+              "reviewed built-in functions. Existing limits remain: a 20-second "
+              "execution timeout, 64 MiB query-memory limit, and at most 100 returned "
+              "rows. Inspect truncated and paginate or aggregate as needed. "
+              "truncated=False means the query cursor was exhausted; "
+              "an explicit AQL LIMIT or other restriction still defines search scope.")
     def run_aql(query: str, bind_vars: dict[str, Any] | None = None) -> dict[str, Any]:
         with lock:
             return client.run_aql(query, bind_vars)
+
 
     def dipper_request(
         kind: str,
@@ -202,6 +207,7 @@ def create_server(database) -> MCPServer:
         "every query. Returns optimizer estimates, not actual matches or "
         "measured query runtime. A plan does not validate the query's "
         "biological interpretation or dipper topology. "
+        "The same read-only and function validation used for execution applies here. "
         "Call run_aql separately when query execution is wanted."
     )
     def explain_aql(
